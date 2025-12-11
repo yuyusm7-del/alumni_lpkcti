@@ -11,8 +11,9 @@ class SettingController extends Controller
 {
     public function index()
     {
+        $user = auth()->user();
         // Logika untuk mengambil pengaturan dari database di sini
         $settings = []; // Contoh data
-        return view('admin.settings.index', compact('settings'));
+        return view('admin.settings.index', compact('settings','user'));
     }
 }

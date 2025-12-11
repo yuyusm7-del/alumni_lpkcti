@@ -49,20 +49,13 @@
                                 <td class="px-6 py-4 whitespace-nowrap">{{ $a->jurusan }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">{{ $a->tahun_lulus }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap">{{ $a->pekerjaan }}</td>
-
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    @if ($a->sertifikat)
                                     <button
-                                        type="button"
-                                        data-sertifikat-url="{{ Storage::url($a->sertifikat) }}"
-                                        class="open-sertifikat-modal text-blue-600 hover:text-blue-900 text-xs font-semibold">
-                                        Lihat File (JS)
+                                        onclick="openCertificateModal('{{ Storage::url($a->sertifikat) }}', '{{ $a->nama }}')"
+                                        class="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm shadow">
+                                        Lihat Sertifikat
                                     </button>
-                                    @else
-                                    <span class="text-gray-400">N/A</span>
-                                    @endif
                                 </td>
-
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                     <a href="{{ route('admin.alumni.edit', $a) }}" class="text-indigo-600 hover:text-indigo-900 mr-2">Edit</a>
                                     <form action="{{ route('admin.alumni.destroy', $a) }}" method="POST" class="inline-block">
@@ -84,81 +77,54 @@
         </div>
     </div>
 
-    <div id="sertifikat-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+    <div id="certificateModal" class="fixed inset-0 bg-black/50 z-50 hidden">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full p-6 relative">
 
-        <div id="modal-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity duration-300"></div>
+            <!-- Tombol close -->
+            <button onclick="closeCertificateModal()"
+                class="absolute top-3 right-3 text-gray-600 hover:text-black">
+                ✕
+            </button>
 
-        <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <h2 id="modalTitle" class="text-xl font-semibold mb-4">Sertifikat</h2>
 
-            <div class="inline-block align-bottom bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+            <!-- Konten -->
+            <div id="certificateContent" class="w-full h-auto"></div>
 
-                <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                    <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
-                        <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100" id="modal-title">
-                            Pratinjau Sertifikat Kelulusan
-                        </h3>
-                        <div class="mt-2" style="min-height: 500px;">
-                            <iframe id="sertifikat-iframe" frameborder="0" width="100%" height="500px" class="rounded-md shadow-lg border dark:border-gray-700"></iframe>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-gray-50 dark:bg-gray-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                    <button id="close-modal-btn" type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
-                        Tutup
-                    </button>
-                </div>
-            </div>
         </div>
     </div>
+</div>
     @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const modal = document.getElementById('sertifikat-modal');
-            const iframe = document.getElementById('sertifikat-iframe');
-            const closeModalButton = document.getElementById('close-modal-btn');
+        function openCertificateModal(url, nama) {
+        const modal = document.getElementById('certificateModal');
+        const content = document.getElementById('certificateContent');
+        const title = document.getElementById('modalTitle');
 
-            // Fungsi untuk menampilkan modal
-            function showModal(url) {
-                iframe.src = url;
-                modal.classList.remove('hidden');
-                modal.classList.add('flex'); // Menampilkan modal dengan layout flex
-            }
+        title.innerText = "Sertifikat - " + nama;
 
-            // Fungsi untuk menyembunyikan modal
-            function hideModal() {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                iframe.src = ''; // Bersihkan iframe src
-            }
+        // Jika PDF → pakai iframe
+        if (url.endsWith(".pdf")) {
+            content.innerHTML = `
+                <iframe src="${url}" class="w-full h-[500px] rounded-lg"></iframe>
+            `;
+        } else {
+            // Jika gambar → img
+            content.innerHTML = `
+                <img src="${url}" alt="Sertifikat ${nama}" class="w-full rounded-lg shadow">
+            `;
+        }
 
-            // 1. Tangani Klik Tombol 'Lihat File'
-            document.querySelectorAll('.open-sertifikat-modal').forEach(button => {
-                button.addEventListener('click', function() {
-                    const url = this.getAttribute('data-sertifikat-url');
-                    showModal(url);
-                });
-            });
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
 
-            // 2. Tangani Klik Tombol Tutup
-            closeModalButton.addEventListener('click', hideModal);
-
-            // 3. Tangani Klik Escape Key
-            document.addEventListener('keydown', function(event) {
-                if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
-                    hideModal();
-                }
-            });
-
-            // 4. Tangani Klik di Luar Modal (Opsional)
-            modal.addEventListener('click', function(event) {
-                // Jika elemen yang diklik adalah modal itu sendiri (overlay)
-                if (event.target.id === 'sertifikat-modal' || event.target.id === 'modal-overlay') {
-                    hideModal();
-                }
-            });
-        });
+    function closeCertificateModal() {
+        const modal = document.getElementById('certificateModal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
     </script>
     @endpush
 </x-admin-layout>
